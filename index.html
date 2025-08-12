@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Guess the Correlation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 30px;
+            max-width: 1000px;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 30px;
+            animation: slideIn 0.8s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        h1 {
+            color: #2c3e50;
+            font-size: 2.2em;
+            margin-bottom: 10px;
+            text-align: center;
+            grid-column: 1 / -1;
+        }
+
+        h2 {
+            color: #34495e;
+            font-size: 1.4em;
+            margin-bottom: 15px;
+        }
+
+        .slider-container {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            border: 2px solid #e9ecef;
+        }
+
+        .slider-wrapper {
+            position: relative;
+            margin: 20px 0;
+        }
+
+        .slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: linear-gradient(to right, #e74c3c, #f39c12, #2ecc71);
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            background: #3498db;
+            cursor: pointer;
+            border: 3px solid white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            transition: transform 0.2s;
+        }
+
+        .slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .slider::-moz-range-thumb {
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            background: #3498db;
+            cursor: pointer;
+            border: 3px solid white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        .slider-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            font-size: 0.9em;
+            color: #7f8c8d;
+        }
+
+        .guess-value {
+            text-align: center;
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #2c3e50;
+            background: #ecf0f1;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+        }
+
+        .buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        button {
+            padding: 15px 25px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .submit-btn {
+            background: linear-gradient(45deg, #2ecc71, #27ae60);
+            color: white;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(46, 204, 113, 0.4);
+        }
+
+        .new-plot-btn {
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white;
+        }
+
+        .new-plot-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
+        }
+
+        .chart-container {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            position: relative;
+            border: 2px solid #e9ecef;
+        }
+
+        #chart {
+            width: 100%;
+            height: 400px;
+            border-radius: 10px;
+        }
+
+        .feedback {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: bold;
+            font-size: 1.1em;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.5s ease;
+        }
+
+        .feedback.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .feedback.excellent {
+            background: linear-gradient(45deg, #2ecc71, #27ae60);
+            color: white;
+        }
+
+        .feedback.good {
+            background: linear-gradient(45deg, #f39c12, #e67e22);
+            color: white;
+        }
+
+        .feedback.fair {
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+            color: white;
+        }
+
+        .stats {
+            background: #ecf0f1;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .stats h3 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 5px 0;
+            color: #34495e;
+        }
+
+        .trend-line {
+            stroke: #e74c3c;
+            stroke-width: 3;
+            fill: none;
+        }
+
+        .checkbox-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .checkbox-container input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #3498db;
+        }
+
+        .checkbox-container label {
+            color: #2c3e50;
+            font-weight: 500;
+        }
+
+        @media screen and (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+                gap: 20px;
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Guess the Correlation</h1>
+        
+        <div class="controls">
+            <div class="slider-container">
+                <h2>What's the correlation between x and y?</h2>
+                <div class="slider-wrapper">
+                    <input type="range" id="correlationSlider" class="slider" min="-1" max="1" step="0.01" value="0">
+                    <div class="slider-labels">
+                        <span>-1</span>
+                        <span>-0.5</span>
+                        <span>0</span>
+                        <span>0.5</span>
+                        <span>1</span>
+                    </div>
+                </div>
+                <div class="guess-value" id="guessValue">0.00</div>
+                
+                <div class="checkbox-container">
+                    <input type="checkbox" id="showTrendLine" checked>
+                    <label for="showTrendLine">Display linear trendline</label>
+                </div>
+            </div>
+
+            <div class="buttons">
+                <button class="submit-btn" id="submitBtn">Submit Guess</button>
+                <button class="new-plot-btn" id="newPlotBtn">New Plot</button>
+            </div>
+
+            <div class="feedback" id="feedback"></div>
+
+            <div class="stats">
+                <h3>Statistics</h3>
+                <div class="stat-item">
+                    <span>Attempts:</span>
+                    <span id="attempts">0</span>
+                </div>
+                <div class="stat-item">
+                    <span>Correct (±0.1):</span>
+                    <span id="correct">0</span>
+                </div>
+                <div class="stat-item">
+                    <span>Accuracy:</span>
+                    <span id="accuracy">0%</span>
+                </div>
+                <div class="stat-item">
+                    <span>Average Error:</span>
+                    <span id="avgError">0.00</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <svg id="chart" viewBox="0 0 500 400"></svg>
+        </div>
+    </div>
+
+    <script>
+        class CorrelationGame {
+            constructor() {
+                this.currentCorrelation = 0;
+                this.attempts = 0;
+                this.correct = 0;
+                this.totalError = 0;
+                this.data = [];
+                
+                this.initializeElements();
+                this.setupEventListeners();
+                this.generateNewPlot();
+            }
+
+            initializeElements() {
+                this.slider = document.getElementById('correlationSlider');
+                this.guessValue = document.getElementById('guessValue');
+                this.submitBtn = document.getElementById('submitBtn');
+                this.newPlotBtn = document.getElementById('newPlotBtn');
+                this.feedback = document.getElementById('feedback');
+                this.chart = document.getElementById('chart');
+                this.showTrendLine = document.getElementById('showTrendLine');
+                
+                // Stats elements
+                this.attemptsEl = document.getElementById('attempts');
+                this.correctEl = document.getElementById('correct');
+                this.accuracyEl = document.getElementById('accuracy');
+                this.avgErrorEl = document.getElementById('avgError');
+            }
+
+            setupEventListeners() {
+                this.slider.addEventListener('input', (e) => {
+                    this.guessValue.textContent = parseFloat(e.target.value).toFixed(2);
+                });
+
+                this.submitBtn.addEventListener('click', () => this.submitGuess());
+                this.newPlotBtn.addEventListener('click', () => this.generateNewPlot());
+                this.showTrendLine.addEventListener('change', () => this.drawChart());
+            }
+
+            generateCorrelatedData(n = 50, correlation = 0.5) {
+                const data = [];
+                
+                for (let i = 0; i < n; i++) {
+                    // Generate standard normal random variables
+                    const u1 = Math.random();
+                    const u2 = Math.random();
+                    
+                    // Box-Muller transformation
+                    const z1 = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+                    const z2 = Math.sqrt(-2 * Math.log(u1)) * Math.sin(2 * Math.PI * u2);
+                    
+                    // Create correlated variables
+                    const x = z1;
+                    const y = correlation * z1 + Math.sqrt(1 - correlation * correlation) * z2;
+                    
+                    data.push({
+                        x: x * 3 + 10,  // Scale and shift for better visualization
+                        y: y * 3 + 10
+                    });
+                }
+                
+                return data;
+            }
+
+            calculateCorrelation(data) {
+                const n = data.length;
+                const sumX = data.reduce((sum, point) => sum + point.x, 0);
+                const sumY = data.reduce((sum, point) => sum + point.y, 0);
+                const sumXY = data.reduce((sum, point) => sum + point.x * point.y, 0);
+                const sumX2 = data.reduce((sum, point) => sum + point.x * point.x, 0);
+                const sumY2 = data.reduce((sum, point) => sum + point.y * point.y, 0);
+                
+                const numerator = n * sumXY - sumX * sumY;
+                const denominator = Math.sqrt((n * sumX2 - sumX * sumX) * (n * sumY2 - sumY * sumY));
+                
+                return numerator / denominator;
+            }
+
+            generateNewPlot() {
+                // Generate random correlation between -0.95 and 0.95
+                this.currentCorrelation = (Math.random() - 0.5) * 1.9;
+                this.data = this.generateCorrelatedData(50, this.currentCorrelation);
+                
+                // Calculate actual correlation from generated data
+                this.currentCorrelation = this.calculateCorrelation(this.data);
+                
+                this.drawChart();
+                this.hideFeedback();
+            }
+
+            drawChart() {
+                const svg = this.chart;
+                const margin = { top: 20, right: 20, bottom: 40, left: 50 };
+                const width = 500 - margin.left - margin.right;
+                const height = 400 - margin.top - margin.bottom;
+
+                // Clear previous chart
+                svg.innerHTML = '';
+
+                // Find data bounds
+                const xExtent = d3.extent(this.data, d => d.x);
+                const yExtent = d3.extent(this.data, d => d.y);
+                
+                // Add some padding
+                const xPadding = (xExtent[1] - xExtent[0]) * 0.1;
+                const yPadding = (yExtent[1] - yExtent[0]) * 0.1;
+                
+                const xScale = (x) => ((x - xExtent[0] + xPadding) / (xExtent[1] - xExtent[0] + 2 * xPadding)) * width + margin.left;
+                const yScale = (y) => height - ((y - yExtent[0] + yPadding) / (yExtent[1] - yExtent[0] + 2 * yPadding)) * height + margin.top;
+
+                // Create axes
+                this.createAxes(svg, xScale, yScale, xExtent, yExtent, width, height, margin);
+
+                // Draw trend line if checkbox is checked
+                if (this.showTrendLine.checked) {
+                    this.drawTrendLine(svg, xScale, yScale, xExtent);
+                }
+
+                // Draw data points
+                this.data.forEach((point, i) => {
+                    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                    circle.setAttribute('cx', xScale(point.x));
+                    circle.setAttribute('cy', yScale(point.y));
+                    circle.setAttribute('r', 6);
+                    circle.setAttribute('fill', '#3498db');
+                    circle.setAttribute('stroke', '#2980b9');
+                    circle.setAttribute('stroke-width', '2');
+                    circle.setAttribute('opacity', '0');
+                    
+                    // Animate points appearing
+                    setTimeout(() => {
+                        circle.style.transition = 'opacity 0.3s ease';
+                        circle.setAttribute('opacity', '0.8');
+                    }, i * 20);
+                    
+                    svg.appendChild(circle);
+                });
+            }
+
+            createAxes(svg, xScale, yScale, xExtent, yExtent, width, height, margin) {
+                // X-axis
+                const xAxis = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                xAxis.setAttribute('x1', margin.left);
+                xAxis.setAttribute('y1', height + margin.top);
+                xAxis.setAttribute('x2', width + margin.left);
+                xAxis.setAttribute('y2', height + margin.top);
+                xAxis.setAttribute('stroke', '#34495e');
+                xAxis.setAttribute('stroke-width', '2');
+                svg.appendChild(xAxis);
+
+                // Y-axis
+                const yAxis = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                yAxis.setAttribute('x1', margin.left);
+                yAxis.setAttribute('y1', margin.top);
+                yAxis.setAttribute('x2', margin.left);
+                yAxis.setAttribute('y2', height + margin.top);
+                yAxis.setAttribute('stroke', '#34495e');
+                yAxis.setAttribute('stroke-width', '2');
+                svg.appendChild(yAxis);
+
+                // Axis labels
+                const xLabel = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                xLabel.setAttribute('x', width / 2 + margin.left);
+                xLabel.setAttribute('y', height + margin.top + 35);
+                xLabel.setAttribute('text-anchor', 'middle');
+                xLabel.setAttribute('fill', '#2c3e50');
+                xLabel.setAttribute('font-size', '16');
+                xLabel.setAttribute('font-weight', 'bold');
+                xLabel.textContent = 'x';
+                svg.appendChild(xLabel);
+
+                const yLabel = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                yLabel.setAttribute('x', 15);
+                yLabel.setAttribute('y', height / 2 + margin.top);
+                yLabel.setAttribute('text-anchor', 'middle');
+                yLabel.setAttribute('fill', '#2c3e50');
+                yLabel.setAttribute('font-size', '16');
+                yLabel.setAttribute('font-weight', 'bold');
+                yLabel.setAttribute('transform', `rotate(-90, 15, ${height / 2 + margin.top})`);
+                yLabel.textContent = 'y';
+                svg.appendChild(yLabel);
+            }
+
+            drawTrendLine(svg, xScale, yScale, xExtent) {
+                // Calculate linear regression
+                const n = this.data.length;
+                const sumX = this.data.reduce((sum, point) => sum + point.x, 0);
+                const sumY = this.data.reduce((sum, point) => sum + point.y, 0);
+                const sumXY = this.data.reduce((sum, point) => sum + point.x * point.y, 0);
+                const sumX2 = this.data.reduce((sum, point) => sum + point.x * point.x, 0);
+                
+                const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+                const intercept = (sumY - slope * sumX) / n;
+                
+                // Draw trend line
+                const x1 = xExtent[0];
+                const y1 = slope * x1 + intercept;
+                const x2 = xExtent[1];
+                const y2 = slope * x2 + intercept;
+                
+                const trendLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                trendLine.setAttribute('x1', xScale(x1));
+                trendLine.setAttribute('y1', yScale(y1));
+                trendLine.setAttribute('x2', xScale(x2));
+                trendLine.setAttribute('y2', yScale(y2));
+                trendLine.setAttribute('class', 'trend-line');
+                svg.appendChild(trendLine);
+            }
+
+            submitGuess() {
+                const guess = parseFloat(this.slider.value);
+                const actual = this.currentCorrelation;
+                const error = Math.abs(guess - actual);
+                
+                this.attempts++;
+                this.totalError += error;
+                
+                // Determine feedback
+                let feedbackText, feedbackClass;
+                if (error <= 0.1) {
+                    this.correct++;
+                    feedbackText = `Excellent! Your guess: ${guess.toFixed(2)}, Actual: ${actual.toFixed(2)}`;
+                    feedbackClass = 'excellent';
+                } else if (error <= 0.2) {
+                    feedbackText = `Good! Your guess: ${guess.toFixed(2)}, Actual: ${actual.toFixed(2)}`;
+                    feedbackClass = 'good';
+                } else {
+                    feedbackText = `Your guess is pretty far off. Your guess: ${guess.toFixed(2)}, Actual: ${actual.toFixed(2)}`;
+                    feedbackClass = 'fair';
+                }
+                
+                this.showFeedback(feedbackText, feedbackClass);
+                this.updateStats();
+            }
+
+            showFeedback(text, className) {
+                this.feedback.textContent = text;
+                this.feedback.className = `feedback ${className} show`;
+            }
+
+            hideFeedback() {
+                this.feedback.className = 'feedback';
+            }
+
+            updateStats() {
+                this.attemptsEl.textContent = this.attempts;
+                this.correctEl.textContent = this.correct;
+                this.accuracyEl.textContent = this.attempts > 0 ? 
+                    Math.round((this.correct / this.attempts) * 100) + '%' : '0%';
+                this.avgErrorEl.textContent = this.attempts > 0 ? 
+                    (this.totalError / this.attempts).toFixed(2) : '0.00';
+            }
+        }
+
+        // Simple D3-like extent function
+        const d3 = {
+            extent: (array, accessor) => {
+                const values = accessor ? array.map(accessor) : array;
+                return [Math.min(...values), Math.max(...values)];
+            }
+        };
+
+        // Initialize the game when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new CorrelationGame();
+        });
+    </script>
+</body>
+</html>
